@@ -60,7 +60,6 @@ Krikbuzz Live is a full-stack live cricket application that provides real-time m
 
 ```text
 KrikbuzzLive/
-│
 ├── frontend/
 │   └── src/
 │       ├── assets/
@@ -68,45 +67,21 @@ KrikbuzzLive/
 │       ├── App.css
 │       ├── index.css
 │       └── main.jsx
-│
 ├── backend/
 │   ├── middleware/
-│   │   ├── adminMiddleware.js
-│   │   └── authMiddleware.js
-│   │
 │   ├── models/
-│   │   ├── Ball.js
-│   │   ├── Chat.js
-│   │   ├── Match.js
-│   │   ├── Prediction.js
-│   │   └── User.js
-│   │
 │   ├── routes/
-│   │   ├── askRoutes.js
-│   │   ├── authRoutes.js
-│   │   ├── chatRoutes.js
-│   │   ├── matchRoutes.js
-│   │   └── predictionRoutes.js
-│   │
 │   ├── services/
-│   │   ├── askMatchService.js
-│   │   ├── commentaryService.js
-│   │   ├── geminiService.js
-│   │   ├── liveMatchService.js
-│   │   └── predictionService.js
-│   │
 │   └── server.js
-│
+├── .gitignore
 └── README.md
 ```
 
 ## Prerequisites
 
-Install the following:
-
 - Node.js
 - npm
-- MongoDB Atlas account or a MongoDB instance
+- MongoDB Atlas account or MongoDB instance
 - Google Gemini API key
 
 ## Installation and Setup
@@ -114,8 +89,8 @@ Install the following:
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd KrikbuzzLive
+git clone https://github.com/andelikhitha/krikbuzz-live.git
+cd krikbuzz-live
 ```
 
 ### 2. Install frontend dependencies
@@ -127,7 +102,7 @@ npm install
 
 ### 3. Install backend dependencies
 
-Open another terminal:
+Open another terminal from the project root:
 
 ```bash
 cd backend
@@ -138,18 +113,20 @@ npm install
 
 Create a `.env` file inside the `backend` directory.
 
-Add the environment variables required by your backend configuration:
+Add your private credentials:
 
 ```env
 PORT=5000
+CLIENT_URL=http://localhost:5173
+JWT_SECRET=YOUR_NEW_RANDOM_SECRET
 MONGODB_URI=YOUR_MONGODB_CONNECTION_STRING
-JWT_SECRET=YOUR_JWT_SECRET
 GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+
 ```
 
-Use the exact variable names expected by your existing backend code.
+Replace the placeholders with your newly generated credentials.
 
-**Important:** Never commit `.env` files, API keys, database credentials or JWT secrets to GitHub.
+**Security:** Never upload `.env` files, API keys, database passwords or JWT secrets to GitHub. The root `.gitignore` excludes environment files.
 
 ### 5. Start the backend
 
@@ -179,7 +156,7 @@ cd frontend
 npm run dev
 ```
 
-Open the Vite development URL:
+Open the application:
 
 ```text
 http://localhost:5173
@@ -204,14 +181,12 @@ The following checks have been performed during development:
 
 ## Production Build
 
-Build the frontend:
-
 ```bash
 cd frontend
 npm run build
 ```
 
-The production files are generated in:
+Production files are generated in:
 
 ```text
 frontend/dist/
@@ -225,8 +200,12 @@ frontend/dist/
 - Progressive Web App support.
 - Offline scorecard access.
 
+## Repository
+
+[https://github.com/andelikhitha/krikbuzz-live](https://github.com/andelikhitha/krikbuzz-live)
+
 ## Author
 
-**Krikbuzz Live**
+**Ande Likhitha**
 
 A full-stack cricket application focused on real-time match experiences, fan engagement and AI-powered insights.
