@@ -4,6 +4,12 @@
 
 Krikbuzz Live is a full-stack live cricket application that provides real-time match updates, ball-by-ball commentary, fan interaction, predictions, leaderboards and AI-powered match insights.
 
+## 🚀 Live Demo
+
+**[Click here to use Krikbuzz Live](https://krikbuzz-live-seven-neon.vercel.app)**
+
+Backend API: https://krikbuzz-live-api-kil3.onrender.com
+
 ## Features
 
 ### 1. Authentication and Role Management
