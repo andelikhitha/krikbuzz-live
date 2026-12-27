@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -9,6 +10,7 @@ require("dotenv").config();
 
 const Match = require("./models/Match");
 const Ball = require("./models/Ball");
+const Prediction = require("./models/Prediction");
 
 const authRoutes = require("./routes/authRoutes");
 const matchRoutes = require("./routes/matchRoutes");
@@ -53,8 +55,7 @@ app.use("/api/matches", askRoutes);
 
 const wss = new WebSocketServer({ noServer: true });
 
-// Broadcast ball and commentary updates to clients
-// connected to the relevant match.
+// Broadcast ball and commentary updates.
 function broadcastBall(message) {
   wss.clients.forEach((client) => {
     if (
@@ -70,6 +71,7 @@ function broadcastBall(message) {
   });
 }
 
+// Broadcast live chat messages.
 function broadcastChat(message) {
   const payload = {
     type: "chat",
@@ -96,7 +98,7 @@ app.locals.startLiveSimulator = (matchId) => {
 
 app.locals.stopLiveSimulator = stopLiveSimulator;
 
-// Admin manual delivery simulation
+// Admin manual delivery simulation.
 app.post(
   "/api/matches/:id/simulate",
   authMiddleware,
@@ -139,7 +141,7 @@ app.post(
   }
 );
 
-// WebSocket upgrade and match-specific connection
+// WebSocket upgrade and match-specific connection.
 server.on("upgrade", async (request, socket, head) => {
   try {
     const url = new URL(
@@ -185,7 +187,7 @@ server.on("upgrade", async (request, socket, head) => {
   }
 });
 
-// Replay missed deliveries when a client connects or reconnects
+// Replay missed deliveries after a connection or reconnection.
 wss.on("connection", async (ws, request, since) => {
   try {
     const balls = await Ball.find({
@@ -232,21 +234,20 @@ wss.on("connection", async (ws, request, since) => {
   }
 });
 
-// Server startup
-const PORT = process.env.PORT || 5000;
+// Create or prepare the assessment demo match.
+// Completed demo matches are archived before a fresh match is started.
+async function prepareDemoMatch() {
+  const session = await mongoose.startSession();
 
-async function startServer() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await session.withTransaction(async () => {
+      let demoMatch = await Match.findOne({
+        matchId: "demo"
+      }).session(session);
 
-    console.log("MongoDB Atlas connected successfully!");
-
-    // Create the demo match only if it does not already exist.
-    // Existing scores and historical data are never reset.
-    await Match.findOneAndUpdate(
-      { matchId: "demo" },
-      {
-        $setOnInsert: {
+      // First deployment: create the demo match.
+      if (!demoMatch) {
+        await Match.create([{
           matchId: "demo",
           team1: {
             name: "India",
@@ -263,22 +264,105 @@ async function startServer() {
           battingTeam: "team1",
           runs: 0,
           wickets: 0,
-          legalBalls: 0
-        }
-      },
-      {
-        upsert: true,
-        returnDocument: "after",
-        setDefaultsOnInsert: true
+          legalBalls: 0,
+          target: null,
+          inningsScores: [],
+          playerState: null,
+          winner: null,
+          result: null
+        }], { session });
+
+        console.log("New India vs Australia demo match created.");
+        return;
       }
-    );
 
-    console.log("Demo cricket match ready!");
+      // Preserve completed match history before restarting the demo.
+      if (demoMatch.status === "completed") {
+        const archiveId = `demo-archive-${Date.now()}`;
 
-    // Resume the newest live match, if one exists.
+        const archiveData = demoMatch.toObject();
+
+        delete archiveData._id;
+        delete archiveData.__v;
+
+        archiveData.matchId = archiveId;
+
+        await Match.create([archiveData], { session });
+
+        // Move old deliveries to the archived match ID.
+        await Ball.updateMany(
+          { matchId: "demo" },
+          { $set: { matchId: archiveId } },
+          { session }
+        );
+
+        // Move old predictions without deleting their history.
+        await Prediction.updateMany(
+          { matchId: "demo" },
+          { $set: { matchId: archiveId } },
+          { session }
+        );
+
+        console.log(
+          `Previous demo match archived as ${archiveId}.`
+        );
+
+        // Prepare a fresh demo match.
+        demoMatch.status = "live";
+        demoMatch.currentInnings = 1;
+        demoMatch.battingTeam = "team1";
+        demoMatch.runs = 0;
+        demoMatch.wickets = 0;
+        demoMatch.legalBalls = 0;
+        demoMatch.target = null;
+        demoMatch.inningsScores = [];
+        demoMatch.playerState = null;
+        demoMatch.winner = null;
+        demoMatch.result = null;
+
+        await demoMatch.save({ session });
+
+        console.log("Completed demo match restarted.");
+        return;
+      }
+
+      // Make an existing upcoming demo match live.
+      if (demoMatch.status === "upcoming") {
+        demoMatch.status = "live";
+        await demoMatch.save({ session });
+
+        console.log("Upcoming demo match changed to LIVE.");
+      }
+
+      // An already-live demo match keeps its current score.
+      console.log("Existing live demo match preserved.");
+    });
+
+  } finally {
+    await session.endSession();
+  }
+}
+
+// Server startup.
+const PORT = process.env.PORT || 5000;
+
+async function startServer() {
+  try {
+    await mongoose.connect(process.env.MONGODB_URI);
+
+    console.log("MongoDB Atlas connected successfully!");
+
+    // Always ensure the assessment demo is available.
+    await prepareDemoMatch();
+
     const activeMatch = await Match.findOne({
+      matchId: "demo",
       status: "live"
-    }).sort({ createdAt: -1 });
+    });
+
+    if (!activeMatch) {
+      throw new Error("Unable to prepare the live demo match.");
+    }
 
     server.listen(PORT, () => {
       console.log(
@@ -293,22 +377,15 @@ async function startServer() {
       console.log("Ask Match AI endpoint enabled!");
       console.log("Admin simulation endpoint enabled!");
 
-      if (activeMatch) {
-        console.log(
-          `Resuming live match: ${activeMatch.matchId}`
-        );
+      console.log(
+        `Starting automatic demo match: ${activeMatch.matchId}`
+      );
 
-        startLiveSimulator(
-          activeMatch.matchId,
-          broadcastBall
-        );
-      } else {
-        console.log(
-          "No live match found. Create a new match from the Admin Panel."
-        );
-
-        stopLiveSimulator();
-      }
+      // Start the simulator without requiring admin action.
+      startLiveSimulator(
+        activeMatch.matchId,
+        broadcastBall
+      );
     });
 
   } catch (error) {
