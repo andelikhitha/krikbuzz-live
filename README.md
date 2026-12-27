@@ -27,6 +27,8 @@ Backend API: https://krikbuzz-live-api-kil3.onrender.com
 - WebSocket-based live score broadcasting.
 - Automatic client reconnection.
 - Missed delivery replay using sequence numbers.
+- Automatically starts or resumes the demo match when the backend starts.
+- Live demo match available without admin intervention.
 
 ### 4. Predictions and Leaderboard
 - Predict runs for the next over.
