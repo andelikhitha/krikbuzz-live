@@ -1,8 +1,21 @@
+
 import { useState, useEffect, useCallback, useRef } from 'react'
 import './App.css'
 
-const API_URL = 'http://localhost:5000/api'
-const WS_URL = 'ws://localhost:5000/ws'
+// Local development uses localhost.
+// Production automatically connects to the deployed Render backend.
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV
+    ? 'http://localhost:5000/api'
+    : 'https://krikbuzz-live-api-kil3.onrender.com/api')
+
+const WS_URL =
+  import.meta.env.VITE_WS_URL ||
+  (import.meta.env.DEV
+    ? 'ws://localhost:5000/ws'
+    : 'wss://krikbuzz-live-api-kil3.onrender.com/ws')
+
 const MAX_OVERS = 20
 
 function App() {
